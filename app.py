@@ -11,7 +11,45 @@ from magazyn import (
     wydanie,
 )
 
-st.set_page_config(page_title="Magazyn odzieży — Etap 1", layout="centered")
+st.set_page_config(
+    page_title="Świąteczny magazyn odzieży — Etap 1",
+    page_icon="🎄",
+    layout="centered",
+)
+
+# Świąteczny styl wizualny (jasny baner, akcenty bordowe i jodłowe)
+st.markdown(
+    """
+    <style>
+        .swiateczny-baner {
+            background: linear-gradient(120deg, #fff8f6 0%, #f4faf6 100%);
+            border: 1px solid #e6cfc9;
+            border-left: 6px solid #b91c1c;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+        }
+        .swiateczny-tytul {
+            color: #7f1d1d;
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0 0 4px 0;
+        }
+        .swiateczny-podtytul {
+            color: #14532d;
+            font-size: 0.92rem;
+            margin: 0;
+        }
+        div[data-testid="stMetric"] {
+            background-color: #fffafa;
+            border: 1px solid #f0deda;
+            border-radius: 10px;
+            padding: 10px 14px;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 if "towary" not in st.session_state:
     st.session_state["towary"] = generuj_towary(seed=42)
@@ -19,8 +57,17 @@ if "towary" not in st.session_state:
 if "tryb_pracy" not in st.session_state:
     st.session_state["tryb_pracy"] = "Operacje magazynowe"
 
-st.title("Magazyn odzieży")
-st.caption("Etap 1/3: dane przechowywane wyłącznie w pamięci bieżącej sesji.")
+st.markdown(
+    """
+    <div class="swiateczny-baner">
+        <p class="swiateczny-tytul">🎄 Świąteczny magazyn odzieży ✨</p>
+        <p class="swiateczny-podtytul">
+            Etap 1/3 · Sezonowa gospodarka magazynowa · Dane wyłącznie w pamięci sesji
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 df_stan = st.session_state["towary"]
 
@@ -31,7 +78,7 @@ if not df_niskie.empty:
         for _, wiersz in df_niskie.iterrows()
     )
     st.warning(
-        f"Uwaga — niski stan magazynowy (poniżej 10 szt.) dla {len(df_niskie)} pozycji: "
+        f"❄️ Uwaga — niski stan magazynowy (poniżej 10 szt.) dla {len(df_niskie)} pozycji: "
         f"{lista_alertow}."
     )
 
@@ -50,7 +97,7 @@ dostepne_towary = df_stan["nazwa"].tolist()
 
 if tryb == "Operacje magazynowe":
     with st.form("formularz_operacji", clear_on_submit=False):
-        st.subheader("Rejestracja ruchu towaru")
+        st.subheader("🎁 Rejestracja ruchu towaru")
 
         wybor_trybu = st.radio(
             "Sposób wskazania towaru",
@@ -63,7 +110,7 @@ if tryb == "Operacje magazynowe":
         else:
             towar = st.text_input(
                 "Towar",
-                placeholder="np. Kurtka zimowa - czarny",
+                placeholder="np. Sweter świąteczny - zielony",
             )
 
         ilosc = st.number_input("Ilość", min_value=1, step=1, value=1)
@@ -77,21 +124,21 @@ if tryb == "Operacje magazynowe":
                 st.session_state["towary"] = przyjecie(
                     st.session_state["towary"], towar, int(ilosc)
                 )
-                st.success(f"Przyjęto {int(ilosc)} szt. towaru: {towar.strip()}.")
+                st.success(f"🎄 Przyjęto {int(ilosc)} szt. towaru: {towar.strip()}.")
             else:
                 st.session_state["towary"] = wydanie(
                     st.session_state["towary"], towar, int(ilosc)
                 )
-                st.success(f"Wydano {int(ilosc)} szt. towaru: {towar.strip()}.")
+                st.success(f"🎁 Wydano {int(ilosc)} szt. towaru: {towar.strip()}.")
             st.rerun()
         except ValueError as blad:
             st.error(str(blad))
 
 elif tryb == "Uzupełnianie braków":
-    st.subheader("Automatyczne uzupełnianie niskich stanów")
+    st.subheader("❄️ Świąteczne uzupełnianie niskich stanów")
     st.write(
-        "Wybierz próg niskiego stanu oraz docelowy zapas. "
-        "Zatwierdzenie uzupełni w pamięci sesji tylko pozycje spełniające warunek."
+        "Przygotuj zapas na szczyt sezonu. Wybierz próg niskiego stanu oraz docelowy "
+        "zapas — zatwierdzenie uzupełni w pamięci sesji pozycje spełniające warunek."
     )
 
     with st.form("formularz_uzupelniania"):
@@ -107,7 +154,7 @@ elif tryb == "Uzupełnianie braków":
             step=1,
             value=15,
         )
-        zatwierdz_uzup = st.form_submit_button("Uzupełnij braki")
+        zatwierdz_uzup = st.form_submit_button("Uzupełnij zapas świąteczny")
 
     kandydaci = df_stan[df_stan["liczba"] <= int(prog)]
     st.caption(f"Pozycji kwalifikujących się do uzupełnienia: {len(kandydaci)}")
@@ -120,14 +167,14 @@ elif tryb == "Uzupełnianie braków":
                 st.session_state["towary"], int(prog), int(dopelnij_do)
             )
             st.success(
-                f"Uzupełniono pozycje ze stanem <= {int(prog)} szt. do poziomu {int(dopelnij_do)} szt."
+                f"🎄 Uzupełniono pozycje ze stanem <= {int(prog)} szt. do poziomu {int(dopelnij_do)} szt."
             )
             st.rerun()
         except ValueError as blad:
             st.error(str(blad))
 
 else:
-    st.subheader("Kluczowe wskaźniki magazynu")
+    st.subheader("✨ Świąteczne podsumowanie magazynu")
     lacznie_sztuk = int(df_stan["liczba"].sum()) if not df_stan.empty else 0
     liczba_pozycji = len(df_stan)
     pozycje_zero = int((df_stan["liczba"] == 0).sum()) if not df_stan.empty else 0
@@ -143,13 +190,13 @@ else:
 
 st.divider()
 
-st.subheader("Stan magazynu")
+st.subheader("🎄 Stan magazynu")
 
 produkty = pobierz_produkty(st.session_state["towary"])
 kolory = pobierz_kolory(st.session_state["towary"])
 
 zakladka_kolor, zakladka_produkt, zakladka_laczony = st.tabs(
-    ["Filtr po kolorze", "Filtr po produkcie", "Filtr łączny (produkt + kolor)"]
+    ["🎨 Filtr po kolorze", "👕 Filtr po produkcie", "✨ Filtr łączny (produkt + kolor)"]
 )
 
 with zakladka_kolor:
