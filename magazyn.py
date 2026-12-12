@@ -91,12 +91,28 @@ def wydanie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
     return nowy_df
 
 
+def wyodrebnij_produkt(nazwa: str) -> str:
+    """Zwraca nazwę produktu przed ostatnim znakiem '-' lub pełną nazwę."""
+    if "-" not in nazwa:
+        return nazwa.strip()
+    produkt = nazwa.rsplit("-", maxsplit=1)[0].strip()
+    return produkt if produkt else nazwa.strip()
+
+
 def wyodrebnij_kolor(nazwa: str) -> str:
     """Zwraca kolor zapisany po ostatnim znaku '-' lub 'inny', jeśli brak."""
     if "-" not in nazwa:
         return "inny"
     kolor = nazwa.rsplit("-", maxsplit=1)[-1].strip().lower()
     return kolor if kolor else "inny"
+
+
+def pobierz_produkty(df: pd.DataFrame) -> list[str]:
+    """Zwraca posortowaną listę unikalnych produktów występujących w tabeli."""
+    if df.empty:
+        return []
+    produkty = {wyodrebnij_produkt(nazwa) for nazwa in df["nazwa"].astype(str)}
+    return sorted(produkty)
 
 
 def pobierz_kolory(df: pd.DataFrame) -> list[str]:
@@ -107,12 +123,76 @@ def pobierz_kolory(df: pd.DataFrame) -> list[str]:
     return sorted(kolory)
 
 
-def filtruj_po_kolorze(df: pd.DataFrame, kolor: str) -> pd.DataFrame:
-    """Zwraca kopię DataFrame ograniczoną do towarów w podanym kolorze."""
+def filtruj_towary(
+    df: pd.DataFrame,
+    produkt: str = "Wszystkie",
+    kolor: str = "Wszystkie",
+    tylko_niezerowe: bool = False,
+) -> pd.DataFrame:
+    """Zwraca kopię DataFrame przefiltrowaną po produkcie, kolorze i stanie."""
     nowy_df = df.copy()
-    kolor_czysty = kolor.strip().lower()
-    if not kolor_czysty or kolor_czysty == "wszystkie":
-        return nowy_df
 
-    maska = nowy_df["nazwa"].astype(str).map(wyodrebnij_kolor) == kolor_czysty
-    return nowy_df.loc[maska].reset_index(drop=True)
+    produkt_czysty = produkt.strip()
+    if produkt_czysty and produkt_czysty.lower() != "wszystkie":
+        maska_produkt = (
+            nowy_df["nazwa"].astype(str).map(wyodrebnij_produkt).str.casefold()
+            == produkt_czysty.casefold()
+        )
+        nowy_df = nowy_df.loc[maska_produkt]
+
+    kolor_czysty = kolor.strip().lower()
+    if kolor_czysty and kolor_czysty != "wszystkie":
+        maska_kolor = nowy_df["nazwa"].astype(str).map(wyodrebnij_kolor) == kolor_czysty
+        nowy_df = nowy_df.loc[maska_kolor]
+
+    if tylko_niezerowe:
+        nowy_df = nowy_df.loc[nowy_df["liczba"] > 0]
+
+    return nowy_df.reset_index(drop=True)
+
+
+def pobierz_niskie_stany(df: pd.DataFrame, prog: int = 10) -> pd.DataFrame:
+    """Zwraca kopię tabeli z towarami, których stan jest ściśle mniejszy niż prog."""
+    nowy_df = df.copy()
+    if nowy_df.empty:
+        return nowy_df
+    maska = nowy_df["liczba"] < int(prog)
+    return nowy_df.loc[maska].sort_values(by="liczba", ascending=True).reset_index(drop=True)
+
+
+def uzupelnij_braki(df: pd.DataFrame, prog: int, dopelnij_do: int) -> pd.DataFrame:
+    """Dopełnia wszystkie towary ze stanem <= prog do wartości dopelnij_do."""
+    if prog < 0:
+        raise ValueError("Próg stanu minimalnego nie może być mniejszy niż 0.")
+    if dopelnij_do < 1:
+        raise ValueError("Docelowy stan po uzupełnieniu musi wynosić co najmniej 1.")
+    if dopelnij_do <= prog:
+        raise ValueError("Docelowy stan musi być większy niż próg stanu minimalnego.")
+
+    nowy_df = df.copy()
+    maska = nowy_df["liczba"] <= int(prog)
+    nowy_df.loc[maska, "liczba"] = int(dopelnij_do)
+    nowy_df["liczba"] = nowy_df["liczba"].astype(int)
+    return nowy_df
+
+
+def podsumowanie_po_produktach(df: pd.DataFrame) -> pd.DataFrame:
+    """Zwraca zestawienie łącznej liczby sztuk i liczby wariantów dla każdego produktu."""
+    if df.empty:
+        return pd.DataFrame(columns=["produkt", "warianty", "suma_sztuk"])
+
+    roboczy = df.copy()
+    roboczy["produkt"] = roboczy["nazwa"].astype(str).map(wyodrebnij_produkt)
+
+    podsumowanie = (
+        roboczy.groupby("produkt", as_index=False)
+        .agg(
+            warianty=("nazwa", "count"),
+            suma_sztuk=("liczba", "sum"),
+        )
+        .sort_values(by="suma_sztuk", ascending=False)
+        .reset_index(drop=True)
+    )
+    podsumowanie["warianty"] = podsumowanie["warianty"].astype(int)
+    podsumowanie["suma_sztuk"] = podsumowanie["suma_sztuk"].astype(int)
+    return podsumowanie
