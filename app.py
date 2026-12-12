@@ -13,7 +13,6 @@ from magazyn import (
 
 st.set_page_config(page_title="Magazyn odzieży — Etap 1", layout="centered")
 
-# Inicjalizacja stanu magazynowego tylko raz na sesję użytkownika
 if "towary" not in st.session_state:
     st.session_state["towary"] = generuj_towary(seed=42)
 
@@ -25,7 +24,6 @@ st.caption("Etap 1/3: dane przechowywane wyłącznie w pamięci bieżącej sesji
 
 df_stan = st.session_state["towary"]
 
-# Ostrzeżenie o niskim stanie magazynowym (poniżej 10 sztuk)
 df_niskie = pobierz_niskie_stany(df_stan, prog=10)
 if not df_niskie.empty:
     lista_alertow = ", ".join(
@@ -37,7 +35,6 @@ if not df_niskie.empty:
         f"{lista_alertow}."
     )
 
-# Wybór głównego trybu pracy aplikacji
 tryb = st.radio(
     "Tryb pracy",
     options=[
@@ -51,7 +48,6 @@ tryb = st.radio(
 
 dostepne_towary = df_stan["nazwa"].tolist()
 
-# --- TRYB 1: OPERACJE MAGAZYNOWE ---
 if tryb == "Operacje magazynowe":
     with st.form("formularz_operacji", clear_on_submit=False):
         st.subheader("Rejestracja ruchu towaru")
@@ -91,7 +87,6 @@ if tryb == "Operacje magazynowe":
         except ValueError as blad:
             st.error(str(blad))
 
-# --- TRYB 2: UZUPEŁNIANIE BRAKÓW ---
 elif tryb == "Uzupełnianie braków":
     st.subheader("Automatyczne uzupełnianie niskich stanów")
     st.write(
@@ -117,7 +112,7 @@ elif tryb == "Uzupełnianie braków":
     kandydaci = df_stan[df_stan["liczba"] <= int(prog)]
     st.caption(f"Pozycji kwalifikujących się do uzupełnienia: {len(kandydaci)}")
     if not kandydaci.empty:
-        st.dataframe(kandydaci, use_container_width=True, hide_index=True)
+        st.dataframe(kandydaci, width="stretch", hide_index=True)
 
     if zatwierdz_uzup:
         try:
@@ -131,7 +126,6 @@ elif tryb == "Uzupełnianie braków":
         except ValueError as blad:
             st.error(str(blad))
 
-# --- TRYB 3: PODSUMOWANIE I ANALITYKA ---
 else:
     st.subheader("Kluczowe wskaźniki magazynu")
     lacznie_sztuk = int(df_stan["liczba"].sum()) if not df_stan.empty else 0
@@ -145,11 +139,10 @@ else:
 
     st.markdown("**Zestawienie według rodzaju produktu**")
     df_grupy = podsumowanie_po_produktach(df_stan)
-    st.dataframe(df_grupy, use_container_width=True, hide_index=True)
+    st.dataframe(df_grupy, width="stretch", hide_index=True)
 
 st.divider()
 
-# --- STAN MAGAZYNU Z ZAKŁADKAMI FILTROWANIA ---
 st.subheader("Stan magazynu")
 
 produkty = pobierz_produkty(st.session_state["towary"])
@@ -195,4 +188,4 @@ with zakladka_laczony:
         kolor=wybrany_kolor_lacz,
     )
 
-st.dataframe(df_wynik, use_container_width=True, hide_index=True)
+st.dataframe(df_wynik, width="stretch", hide_index=True)
