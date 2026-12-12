@@ -1,16 +1,27 @@
 import random
 import pandas as pd
 
-# Przykładowe nazwy towarów odzieżowych z podanym kolorem na końcu po myślniku
+# Przykładowe towary odzieżowe — te same produkty w kilku wariantach kolorystycznych
 PRZYKLADOWE_TOWARY: list[str] = [
     "Koszulka bawełniana - czarny",
+    "Koszulka bawełniana - biały",
+    "Koszulka bawełniana - granatowy",
+    "Koszulka bawełniana - czerwony",
     "Bluza z kapturem - szary",
+    "Bluza z kapturem - czarny",
+    "Bluza z kapturem - zielony",
     "Spodnie jeansowe - niebieski",
+    "Spodnie jeansowe - czarny",
+    "Spodnie jeansowe - granatowy",
     "Kurtka przejściowa - zielony",
+    "Kurtka przejściowa - beżowy",
+    "Kurtka przejściowa - czarny",
     "Sweter wełniany - beżowy",
-    "Skarpety sportowe - biały",
+    "Sweter wełniany - szary",
+    "Sweter wełniany - czerwony",
     "Czapka zimowa - czerwony",
-    "Koszula flanelowa - granatowy",
+    "Czapka zimowa - czarny",
+    "Czapka zimowa - biały",
 ]
 
 
