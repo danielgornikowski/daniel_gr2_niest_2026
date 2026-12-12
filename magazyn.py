@@ -1,7 +1,7 @@
 import random
 import pandas as pd
 
-# Przykładowe towary odzieżowe — te same produkty w kilku wariantach kolorystycznych
+# Przykładowe towary odzieżowe — warianty kolorystyczne oraz akcent świąteczny
 PRZYKLADOWE_TOWARY: list[str] = [
     "Koszulka bawełniana - czarny",
     "Koszulka bawełniana - biały",
@@ -19,6 +19,7 @@ PRZYKLADOWE_TOWARY: list[str] = [
     "Sweter wełniany - beżowy",
     "Sweter wełniany - szary",
     "Sweter wełniany - czerwony",
+    "Sweter świąteczny - czerwony",
     "Czapka zimowa - czerwony",
     "Czapka zimowa - czarny",
     "Czapka zimowa - biały",
