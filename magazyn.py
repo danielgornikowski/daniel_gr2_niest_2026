@@ -50,7 +50,6 @@ def przyjecie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
     maska = nowy_df["nazwa"].str.casefold() == nazwa_czyszczona.casefold()
 
     if maska.any():
-        # Bezpieczna aktualizacja bez przypisań łańcuchowych (zgodna z pandas 3.x)
         aktualny_stan = int(nowy_df.loc[maska, "liczba"].iloc[0])
         nowy_df.loc[maska, "liczba"] = aktualny_stan + int(n)
     else:
@@ -85,7 +84,6 @@ def wydanie(df: pd.DataFrame, nazwa: str, n: int) -> pd.DataFrame:
             f"próba wydania {int(n)} szt."
         )
 
-    # Przy stanie 0 wiersz pozostaje w tabeli
     nowy_df.loc[maska, "liczba"] = aktualny_stan - int(n)
     nowy_df["liczba"] = nowy_df["liczba"].astype(int)
     return nowy_df
@@ -157,7 +155,11 @@ def pobierz_niskie_stany(df: pd.DataFrame, prog: int = 10) -> pd.DataFrame:
     if nowy_df.empty:
         return nowy_df
     maska = nowy_df["liczba"] < int(prog)
-    return nowy_df.loc[maska].sort_values(by="liczba", ascending=True).reset_index(drop=True)
+    return (
+        nowy_df.loc[maska]
+        .sort_values(by="liczba", ascending=True)
+        .reset_index(drop=True)
+    )
 
 
 def uzupelnij_braki(df: pd.DataFrame, prog: int, dopelnij_do: int) -> pd.DataFrame:
